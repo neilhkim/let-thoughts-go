@@ -604,11 +604,13 @@
   // Mobile swipe direction -> manual breath direction
   const TOUCH_BREATHE_THRESHOLD = 22;
   const TOUCH_BREATHE_COOLDOWN_MS = 180;
+  let lastTouchX = null;
   let lastTouchY = null;
   let lastTouchTriggerAt = 0;
 
   window.addEventListener('touchstart', (e) => {
     if (!e.touches || !e.touches.length) return;
+    lastTouchX = e.touches[0].clientX;
     lastTouchY = e.touches[0].clientY;
   }, { passive: true });
 
@@ -616,24 +618,35 @@
     if (state.autoBreathe) return;
     if (!e.touches || !e.touches.length) return;
 
+    const x = e.touches[0].clientX;
     const y = e.touches[0].clientY;
-    if (lastTouchY === null) {
+    if (lastTouchX === null || lastTouchY === null) {
+      lastTouchX = x;
       lastTouchY = y;
       return;
     }
 
+    const deltaX = x - lastTouchX;
     const deltaY = y - lastTouchY;
     const now = performance.now();
-    if (Math.abs(deltaY) >= TOUCH_BREATHE_THRESHOLD && (now - lastTouchTriggerAt) >= TOUCH_BREATHE_COOLDOWN_MS) {
-      if (deltaY < 0) triggerBreatheIn();
-      else triggerBreatheOut();
+    const isHorizontal = Math.abs(deltaX) > Math.abs(deltaY);
+    const delta = isHorizontal ? deltaX : deltaY;
+    if (Math.abs(delta) >= TOUCH_BREATHE_THRESHOLD && (now - lastTouchTriggerAt) >= TOUCH_BREATHE_COOLDOWN_MS) {
+      if (isHorizontal) {
+        floatLabel(deltaX > 0 ? 'Thought' : 'Sensation');
+      } else if (deltaY < 0) {
+        triggerBreatheIn();
+      } else {
+        triggerBreatheOut();
+      }
       lastTouchTriggerAt = now;
+      lastTouchX = x;
       lastTouchY = y;
     }
   }, { passive: true });
 
-  window.addEventListener('touchend', () => { lastTouchY = null; }, { passive: true });
-  window.addEventListener('touchcancel', () => { lastTouchY = null; }, { passive: true });
+  window.addEventListener('touchend', () => { lastTouchX = null; lastTouchY = null; }, { passive: true });
+  window.addEventListener('touchcancel', () => { lastTouchX = null; lastTouchY = null; }, { passive: true });
 
   window.addEventListener('wheel', (e) => {
     if (state.autoBreathe) return;
