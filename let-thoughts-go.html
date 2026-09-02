@@ -1,0 +1,729 @@
+. <!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Let Thoughts Go</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='bg' cx='50%25' cy='38%25' r='80%25'%3E%3Cstop offset='0' stop-color='%23141820'/%3E%3Cstop offset='1' stop-color='%2309090e'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23bg)'/%3E%3Ccircle cx='32' cy='32' r='20' fill='rgba(122,158,126,0.22)'/%3E%3Cpath d='M32 14c8.5 0 15.5 7 15.5 15.5S40.5 45 32 45s-15.5-7-15.5-15.5S23.5 14 32 14z' fill='none' stroke='%237a9e7e' stroke-width='3'/%3E%3Cpath d='M25 35c2.2 2.8 4.7 4.2 7 4.2 4.7 0 8.2-4.1 8.2-10.2' fill='none' stroke='%23ccc8c0' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='41' cy='22' r='3' fill='%237a9e7e'/%3E%3C/svg%3E" />
+<link rel="shortcut icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='bg' cx='50%25' cy='38%25' r='80%25'%3E%3Cstop offset='0' stop-color='%23141820'/%3E%3Cstop offset='1' stop-color='%2309090e'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23bg)'/%3E%3Ccircle cx='32' cy='32' r='20' fill='rgba(122,158,126,0.22)'/%3E%3Cpath d='M32 14c8.5 0 15.5 7 15.5 15.5S40.5 45 32 45s-15.5-7-15.5-15.5S23.5 14 32 14z' fill='none' stroke='%237a9e7e' stroke-width='3'/%3E%3Cpath d='M25 35c2.2 2.8 4.7 4.2 7 4.2 4.7 0 8.2-4.1 8.2-10.2' fill='none' stroke='%23ccc8c0' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='41' cy='22' r='3' fill='%237a9e7e'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* ── THEMES ── */
+  :root, [data-theme="dark"] {
+    --bg:          #09090e;
+    --surface:     #101016;
+    --text:        #ccc8c0;
+    --text-dim:    #585e6e;
+    --text-ghost:  #252830;
+    --accent:      #7a9e7e;
+    --accent-dim:  rgba(122,158,126,0.14);
+    --blue-ghost:  #8a9aaa;
+    --ball-rgb:    30, 34, 44;
+  }
+  [data-theme="light"] {
+    --bg:          #f2f0ec;
+    --surface:     #e8e6e2;
+    --text:        #2a2926;
+    --text-dim:    #8a8680;
+    --text-ghost:  #ccc8c2;
+    --accent:      #5a8a5e;
+    --accent-dim:  rgba(90,138,94,0.12);
+    --blue-ghost:  #7a8a96;
+    --ball-rgb:    210, 206, 198;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    overflow: hidden;
+    user-select: none;
+    transition: background 0.4s ease, color 0.4s ease;
+  }
+
+  /* ── BREATH BALL ── */
+  #breath-ball {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    width:  var(--ball-size, 20px);
+    height: var(--ball-size, 20px);
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: rgb(var(--ball-rgb));
+    opacity: var(--ball-opacity, 0);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* ── FLOATING THOUGHTS ── */
+  .floating-thought {
+    position: fixed;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 26px; font-weight: 300;
+    pointer-events: none; white-space: nowrap;
+    left: 50%; top: 62%;
+    transform: translate(-50%, -50%);
+    opacity: 0;
+    z-index: 5;
+  }
+
+  /* ── NOTING FLOATERS ── */
+  .noting-floater {
+    position: fixed;
+    font-family: 'Inter', sans-serif;
+    font-size: 11px; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--accent);
+    pointer-events: none; z-index: 5;
+  }
+
+  /* ── CAPTURE FLASH ── */
+  #capture-flash {
+    position: fixed; inset: 0;
+    background: rgba(122,158,126,0.06);
+    pointer-events: none; opacity: 0; z-index: 4;
+  }
+
+  /* ── INPUT AREA ── */
+  #input-area {
+    position: relative; width: 100%; max-width: 680px;
+    padding: 0 32px 44px;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 18px; z-index: 10;
+  }
+
+  #thought-input {
+    width: 100%; background: transparent; border: none;
+    border-bottom: 1px solid var(--text-ghost);
+    color: var(--text);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px; font-weight: 300; font-style: italic;
+    text-align: center; padding: 12px 0; outline: none;
+    caret-color: var(--accent);
+    transition: border-color 0.4s ease;
+  }
+  #thought-input::placeholder { color: var(--text-ghost); font-style: italic; }
+  #thought-input:focus { border-bottom-color: rgba(122,158,126,0.26); }
+
+  #mode-hint {
+    font-size: 11px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--text-dim);
+  }
+
+  /* ── BUTTON STRIP ── */
+  #button-strip { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+  .strip-btn {
+    background: transparent;
+    border: 1px solid var(--text-ghost); color: var(--text-dim);
+    font-family: 'Inter', sans-serif; font-size: 10px;
+    letter-spacing: 0.11em; text-transform: uppercase;
+    padding: 6px 15px; border-radius: 40px;
+    cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s;
+    white-space: nowrap;
+  }
+  .strip-btn:hover { border-color: var(--text-dim); color: var(--text); }
+  .strip-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+  /* Utilities */
+  .mobile-only { display: none; }
+
+  /* ── NOTING PANEL ── */
+  #noting-panel {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    justify-content: center; align-items: center;
+    padding: 0 32px 8px; z-index: 10; max-width: 680px; width: 100%;
+  }
+  .noting-btn {
+    background: transparent;
+    border: 1px solid var(--text-ghost); color: var(--text-dim);
+    font-family: 'Inter', sans-serif; font-size: 10px;
+    letter-spacing: 0.13em; text-transform: uppercase;
+    padding: 7px 17px; border-radius: 40px;
+    cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+  .noting-btn:hover { border-color: var(--blue-ghost); color: var(--blue-ghost); background: rgba(138,154,170,0.05); }
+  .noting-btn:active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+  /* ── OVERLAY BASE ── */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100; opacity: 0; pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  [data-theme="light"] .overlay { background: rgba(242,240,236,0.85); }
+  .overlay.visible { opacity: 1; pointer-events: all; }
+
+  .overlay-box {
+    border: 1px solid var(--text-ghost);
+    background: var(--surface); border-radius: 12px;
+    padding: 36px 40px; max-width: 420px; width: 90%;
+    max-height: 80vh; display: flex; flex-direction: column;
+  }
+  .overlay-box h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px; font-weight: 300; color: var(--text);
+    margin-bottom: 26px; letter-spacing: 0.04em; flex-shrink: 0;
+  }
+
+  /* ── SETTINGS / HELP ROWS ── */
+  .setting-row, .help-row {
+    display: flex; justify-content: space-between;
+    align-items: center; padding: 13px 0;
+    border-bottom: 1px solid var(--text-ghost); gap: 20px;
+  }
+  .setting-row:last-of-type, .help-row:last-of-type { border-bottom: none; }
+  .setting-label {
+    font-family: 'Inter', sans-serif; font-size: 11px;
+    letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--text-dim); flex: 1;
+  }
+  .setting-label small {
+    display: block; font-size: 9px; letter-spacing: 0.05em;
+    color: var(--text-ghost); margin-top: 3px; text-transform: none;
+  }
+  .setting-control { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .setting-control input[type=range] {
+    -webkit-appearance: none; width: 110px; height: 2px;
+    background: var(--text-ghost); border-radius: 2px;
+    outline: none; cursor: pointer;
+  }
+  .setting-control input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 11px; height: 11px;
+    border-radius: 50%; background: var(--accent); cursor: pointer;
+  }
+  .setting-val, .help-desc {
+    font-family: 'Inter', sans-serif; font-size: 10px;
+    color: var(--blue-ghost); min-width: 28px; text-align: right;
+  }
+  .help-key {
+    font-family: 'Inter', sans-serif; font-size: 10px;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--blue-ghost); min-width: 160px;
+  }
+  .help-desc { font-size: 11px; color: var(--text-dim); }
+
+  /* ── CAPTURED LIST ── */
+  #captured-list {
+    display: flex; flex-direction: column; gap: 12px;
+    overflow-y: auto; flex: 1; margin-bottom: 20px;
+    padding-right: 10px;
+  }
+  .captured-item {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px; color: var(--text);
+    padding: 10px 14px; background: rgba(122,158,126,0.06);
+    border-left: 2px solid var(--accent);
+    border-radius: 4px; word-wrap: break-word; white-space: pre-wrap;
+  }
+  
+  /* shared buttons */
+  .overlay-close, .overlay-action {
+    margin-top: 22px; font-size: 10px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--text-dim);
+    cursor: pointer; background: none; border: none;
+    font-family: 'Inter', sans-serif; transition: color 0.2s; display: block;
+  }
+  .overlay-close:hover { color: var(--text); }
+  .overlay-action:hover { color: var(--blue-ghost); }
+
+  .overlay-controls {
+    display: flex; justify-content: space-between; flex-shrink: 0;
+  }
+
+  /* ── CORNER BUTTONS ── */
+  #corner-btns {
+    position: fixed; bottom: 22px; right: 22px;
+    display: flex; gap: 14px; z-index: 20;
+  }
+  .corner-btn {
+    font-family: 'Inter', sans-serif; font-size: 10px;
+    letter-spacing: 0.11em; text-transform: uppercase;
+    color: var(--text-ghost); cursor: pointer;
+    background: none; border: none; transition: color 0.2s ease;
+  }
+  .corner-btn:hover { color: var(--text-dim); }
+
+  /* ── MOBILE OVERRIDES ── */
+  @media (max-width: 600px) {
+    #thought-input { font-size: 16px; }
+    #input-area { padding: 0 18px 32px; }
+    .overlay-box { padding: 26px 20px; }
+    .mobile-only { display: inline-block !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;">
+  <div id="breath-ball"></div>
+  <div id="capture-flash"></div>
+
+  <div id="noting-panel">
+    <button class="noting-btn" data-action="breathe-in">Breathing in</button>
+    <button class="noting-btn" data-action="breathe-out">Breathing out</button>
+    <button class="noting-btn" data-label="Thought">Thought</button>
+    <button class="noting-btn" data-label="Sensation">Sensation</button>
+    <button class="noting-btn" data-label="Emotion">Emotion</button>
+  </div>
+
+  <div id="input-area">
+    <div id="mode-hint">Enter · release &nbsp;&nbsp; Ctrl+Enter · capture</div>
+    <input id="thought-input" type="text" placeholder="what's on your mind..." autocomplete="off" spellcheck="false">
+    <div id="button-strip">
+      <button class="strip-btn mobile-only" id="btn-mobile-capture">Capture</button>
+      <button class="strip-btn" id="btn-breathball">Manual Breath</button>
+      <button class="strip-btn" id="btn-hide">Hide Text</button>
+      <button class="strip-btn" id="btn-theme">Light</button>
+    </div>
+  </div>
+</div>
+
+<div id="corner-btns">
+  <button class="corner-btn" id="btn-captured">See Captured</button>
+  <button class="corner-btn" id="btn-settings">Settings</button>
+  <button class="corner-btn" id="btn-help">? Help</button>
+</div>
+
+<!-- Settings -->
+<div id="settings-overlay" class="overlay">
+  <div class="overlay-box">
+    <h2>settings</h2>
+    <div class="setting-row">
+      <div class="setting-label">
+        Breath Cycle
+        <small>Duration of one full inhale + exhale (auto mode)</small>
+      </div>
+      <div class="setting-control">
+        <input type="range" id="slider-cycle" min="4" max="30" step="1" value="12">
+        <span class="setting-val" id="val-cycle">12s</span>
+      </div>
+    </div>
+    <div class="overlay-controls">
+      <div></div>
+      <button class="overlay-close" id="settings-close">done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Captured -->
+<div id="captured-overlay" class="overlay">
+  <div class="overlay-box">
+    <h2>captured thoughts</h2>
+    <div id="captured-list">
+      <!-- Generated via JS -->
+    </div>
+    <div class="overlay-controls">
+      <button class="overlay-action" id="captured-clear">clear all</button>
+      <button class="overlay-close" id="captured-close">close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Help -->
+<div id="help-overlay" class="overlay">
+  <div class="overlay-box">
+    <h2>how it works</h2>
+    <div class="help-row"><span class="help-key">Enter</span><span class="help-desc">release thought</span></div>
+    <div class="help-row"><span class="help-key">Ctrl + Enter</span><span class="help-desc">capture thought</span></div>
+    <div class="help-row"><span class="help-key">Esc</span><span class="help-desc">clear input</span></div>
+    <div class="help-row"><span class="help-key">↑ or scroll up</span><span class="help-desc">breathe in</span></div>
+    <div class="help-row"><span class="help-key">↓ or scroll down</span><span class="help-desc">breathe out</span></div>
+    <div class="help-row"><span class="help-key">I / O</span><span class="help-desc">breathe in / out</span></div>
+    <div class="help-row"><span class="help-key">T / S / E</span><span class="help-desc">label noting</span></div>
+    <div class="overlay-controls">
+      <div></div>
+      <button class="overlay-close" id="help-close">close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+
+  // ── BALL GEOMETRY ────────────────────────────────────────
+  const FRAC_MIN  = 0.03;   
+  const FRAC_MID  = 0.22;   
+  const FRAC_MAX  = 0.22;   
+
+  const OP_VISIBLE = 1.0;  
+  const OP_AUTO    = 0.22;  
+
+  // ── STATE ────────────────────────────────────────────────
+  const state = {
+    hideText:     false,
+    autoBreathe:  false,
+    breathCycleS: 12,
+    theme:        'dark',
+  };
+
+  let halfCycleMs = 2200; 
+  let curSize = vpMin() * FRAC_MID; 
+  let curOp   = 0;
+
+  let autoAnimId   = null;
+  let manualAnimId = null;
+  let manualDir    = null; 
+  
+  // Storage for captured thoughts
+  let capturedThoughtsList = JSON.parse(localStorage.getItem('capturedThoughts')) || [];
+
+  // ── ELEMENTS ─────────────────────────────────────────────
+  const ball          = document.getElementById('breath-ball');
+  const input         = document.getElementById('thought-input');
+  const captureFlash  = document.getElementById('capture-flash');
+  const helpOverlay   = document.getElementById('help-overlay');
+  const settingsOverlay = document.getElementById('settings-overlay');
+  const capturedOverlay = document.getElementById('captured-overlay');
+  const btnBreath     = document.getElementById('btn-breathball');
+  const btnHide       = document.getElementById('btn-hide');
+  const btnTheme      = document.getElementById('btn-theme');
+
+  // ── HELPERS ──────────────────────────────────────────────
+  function vpMin() { return Math.min(window.innerWidth, window.innerHeight); }
+
+  function setBall(sizePx, opacity) {
+    curSize = sizePx;
+    curOp   = opacity;
+    ball.style.setProperty('--ball-size',    sizePx + 'px');
+    ball.style.setProperty('--ball-opacity', opacity);
+  }
+
+  function stopAll() {
+    if (autoAnimId)   { cancelAnimationFrame(autoAnimId);   autoAnimId   = null; }
+    if (manualAnimId) { cancelAnimationFrame(manualAnimId); manualAnimId = null; }
+  }
+
+  function easeInOut(t) { return Math.sin(Math.PI * t / 2) ; }
+
+  // ── AUTO BREATH ──────────────────────────────────────────
+  function startAutoBreath() {
+    stopAll();
+    const cyclMs = state.breathCycleS * 1000;
+    const norm0 = (curSize - vpMin() * FRAC_MIN) / (vpMin() * (FRAC_MAX - FRAC_MIN));
+    const clamped = Math.max(-1, Math.min(1, norm0 * 2 - 1));
+    const phaseOffset = Math.asin(clamped) - Math.PI / 2;
+    const t0 = performance.now();
+
+    function tick(now) {
+      const elapsed = now - t0;
+      const angle   = (elapsed / cyclMs) * 2 * Math.PI + phaseOffset + Math.PI / 2;
+      const norm    = (Math.sin(angle) + 1) / 2;
+      const vp      = vpMin();
+      const sizePx  = vp * FRAC_MIN + norm * vp * (FRAC_MAX - FRAC_MIN);
+      const opNorm  = 1 - Math.abs(norm * 2 - 1); 
+      const op      = 0.10 + opNorm * OP_AUTO;
+      setBall(sizePx, op);
+      autoAnimId = requestAnimationFrame(tick);
+    }
+    autoAnimId = requestAnimationFrame(tick);
+  }
+
+  // ── MANUAL BREATH ────────────────────────────────────────
+  function triggerManual(dir) {
+    if (state.autoBreathe) return;
+    if (manualAnimId) { cancelAnimationFrame(manualAnimId); manualAnimId = null; }
+
+    const vp     = vpMin();
+    const fromPx = dir === 'in' ? vp * FRAC_MIN : vp * FRAC_MAX;
+    const toPx   = dir === 'in' ? vp * FRAC_MAX : vp * FRAC_MIN;
+    const dur    = halfCycleMs; 
+    const s0     = performance.now();
+
+    function tick(now) {
+      const t = Math.min((now - s0) / dur, 1);
+      const e = easeInOut(t);
+      const sizePx = fromPx + (toPx - fromPx) * e;
+      let op = Math.pow(Math.sin(Math.PI * t), 1) * OP_VISIBLE;
+      setBall(sizePx, op);
+
+      if (t < 1) manualAnimId = requestAnimationFrame(tick);
+      else { setBall(sizePx, 0); manualAnimId = null; }
+    }
+    manualAnimId = requestAnimationFrame(tick);
+  }
+
+  function triggerBreatheIn()  { triggerManual('in');  }
+  function triggerBreatheOut() { triggerManual('out'); }
+
+  setBall(vpMin() * FRAC_MID, 0);
+
+  window.addEventListener('resize', () => {
+    if (state.autoBreathe) startAutoBreath();
+  });
+
+  // ── BUTTON TOGGLES ───────────────────────────────────────
+  btnBreath.addEventListener('click', function () {
+    state.autoBreathe = !state.autoBreathe;
+    this.classList.toggle('active', state.autoBreathe);
+    this.textContent = state.autoBreathe ? 'Auto Breath' : 'Manual Breath';
+    if (state.autoBreathe) {
+      startAutoBreath();
+    } else {
+      stopAll();
+      manualDir = null;
+      setBall(curSize, 0);
+    }
+  });
+
+  btnTheme.addEventListener('click', function () {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    this.textContent = state.theme === 'dark' ? 'Light' : 'Dark';
+  });
+
+  // ── FLOATERS ─────────────────────────────────────────────
+  function floatThought(text, isCapture) {
+    if (!text.trim()) return;
+    const el = document.createElement('div');
+    el.className = 'floating-thought';
+    el.textContent = text;
+    el.style.color    = isCapture ? 'var(--accent)' : 'var(--text)';
+    el.style.fontSize = (22 + Math.random() * 7) + 'px';
+    const offX = (Math.random() - 0.5) * window.innerWidth * 0.3;
+    const offY = (Math.random() - 0.5) * window.innerHeight * 0.2;
+    el.style.left = `calc(50% + ${offX}px)`;
+    el.style.top  = `calc(62% + ${offY}px)`;
+    document.body.appendChild(el);
+
+    const FADE_IN  = 500;
+    const HOLD     = isCapture ? 900  : 1400;
+    const FADE_OUT = isCapture ? 900  : 1800;
+    const TOTAL    = FADE_IN + HOLD + FADE_OUT;
+    const PEAK     = isCapture ? 0.85 : 0.65;
+    const s0 = performance.now();
+
+    (function tick(now) {
+      const e = now - s0;
+      let op;
+      if      (e < FADE_IN)           op = (e / FADE_IN) * PEAK;
+      else if (e < FADE_IN + HOLD)    op = PEAK;
+      else                            op = (1 - Math.min((e - FADE_IN - HOLD) / FADE_OUT, 1)) * PEAK;
+      el.style.opacity = Math.max(0, op);
+      if (e < TOTAL) requestAnimationFrame(tick); else el.remove();
+    })(performance.now());
+  }
+
+  function floatLabel(text) {
+    const el = document.createElement('div');
+    el.className = 'noting-floater';
+    el.textContent = text;
+    document.body.appendChild(el);
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+    el.style.cssText += `left:${cx}px;top:${cy}px;transform:translate(-50%,-50%);opacity:0;`;
+    const DUR = 2000, RISE = 30;
+    const s0 = performance.now();
+    (function tick(now) {
+      const t  = Math.min((now - s0) / DUR, 1);
+      const op = t < 0.22 ? t / 0.22 : 1 - (t - 0.22) / 0.78;
+      el.style.top     = (cy - RISE * t) + 'px';
+      el.style.opacity = Math.max(0, op);
+      if (t < 1) requestAnimationFrame(tick); else el.remove();
+    })(performance.now());
+  }
+
+  // ── CAPTURE / RELEASE ────────────────────────────────────
+  function captureThought(text) {
+    if (!text.trim()) return;
+    
+    // Save to local storage
+    capturedThoughtsList.push(text);
+    localStorage.setItem('capturedThoughts', JSON.stringify(capturedThoughtsList));
+
+    captureFlash.style.transition = 'none';
+    captureFlash.style.opacity = '1';
+    requestAnimationFrame(() => {
+      captureFlash.style.transition = 'opacity 0.7s ease';
+      captureFlash.style.opacity = '0';
+    });
+    floatThought(text, true);
+  }
+  
+  function releaseThought(text) { floatThought(text, false); }
+
+  function restoreInputType() {
+    state.hideText = false;
+    input.type = 'text';
+    btnHide.textContent = 'Hide Text';
+    btnHide.classList.remove('active');
+  }
+
+  btnHide.addEventListener('click', function () {
+    state.hideText = !state.hideText;
+    this.classList.toggle('active', state.hideText);
+    this.textContent = state.hideText ? 'Show Text' : 'Hide Text';
+    input.type = state.hideText ? 'password' : 'text';
+  });
+
+  // Mobile Capture Button Hook
+  document.getElementById('btn-mobile-capture').addEventListener('click', () => {
+    const val = input.value; 
+    if(val.trim()){
+      input.value = '';
+      restoreInputType(); 
+      captureThought(val);
+    }
+  });
+
+  // ── INPUT EVENTS ─────────────────────────────────────────
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      const val = input.value; input.value = '';
+      restoreInputType(); releaseThought(val);
+    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      const val = input.value; input.value = '';
+      restoreInputType(); captureThought(val);
+    } else if (e.key === 'Escape') {
+      input.value = ''; restoreInputType();
+    } else if (e.key === '?' && !input.value) {
+      e.preventDefault(); toggleHelp();
+    } else if (e.key === 'ArrowUp')   { e.preventDefault(); triggerBreatheIn(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); triggerBreatheOut(); }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (document.activeElement === input) return;
+    const labels = { t: 'Thought', s: 'Sensation', e: 'Emotion' };
+    if (labels[e.key]) { e.preventDefault(); floatLabel(labels[e.key]); }
+    if (e.key === 'i') { e.preventDefault(); triggerBreatheIn(); }
+    if (e.key === 'o') { e.preventDefault(); triggerBreatheOut(); }
+    if (e.key === '?') { e.preventDefault(); toggleHelp(); }
+    if (e.key === 'ArrowUp')   { e.preventDefault(); triggerBreatheIn(); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); triggerBreatheOut(); }
+  });
+
+  // Mobile swipe direction -> manual breath direction
+  const TOUCH_BREATHE_THRESHOLD = 22;
+  const TOUCH_BREATHE_COOLDOWN_MS = 180;
+  let lastTouchY = null;
+  let lastTouchTriggerAt = 0;
+
+  window.addEventListener('touchstart', (e) => {
+    if (!e.touches || !e.touches.length) return;
+    lastTouchY = e.touches[0].clientY;
+  }, { passive: true });
+
+  window.addEventListener('touchmove', (e) => {
+    if (state.autoBreathe) return;
+    if (!e.touches || !e.touches.length) return;
+
+    const y = e.touches[0].clientY;
+    if (lastTouchY === null) {
+      lastTouchY = y;
+      return;
+    }
+
+    const deltaY = y - lastTouchY;
+    const now = performance.now();
+    if (Math.abs(deltaY) >= TOUCH_BREATHE_THRESHOLD && (now - lastTouchTriggerAt) >= TOUCH_BREATHE_COOLDOWN_MS) {
+      if (deltaY < 0) triggerBreatheIn();
+      else triggerBreatheOut();
+      lastTouchTriggerAt = now;
+      lastTouchY = y;
+    }
+  }, { passive: true });
+
+  window.addEventListener('touchend', () => { lastTouchY = null; }, { passive: true });
+  window.addEventListener('touchcancel', () => { lastTouchY = null; }, { passive: true });
+
+  window.addEventListener('wheel', (e) => {
+    if (state.autoBreathe) return;
+    e.preventDefault();
+    if (e.deltaY < 0) triggerBreatheIn(); else triggerBreatheOut();
+  }, { passive: false });
+
+  document.getElementById('canvas').addEventListener('click', (e) => {
+    if (e.target.closest('#input-area, #noting-panel, #corner-btns, button, input')) return;
+    floatLabel('Thought');
+  });
+
+  document.getElementById('canvas').addEventListener('contextmenu', (e) => {
+    if (e.target.closest('#input-area, #noting-panel, #corner-btns, button, input')) return;
+    e.preventDefault();
+    floatLabel('Sensation');
+  });
+
+  document.querySelectorAll('.noting-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const a = btn.dataset.action;
+      if      (a === 'breathe-in')  triggerBreatheIn();
+      else if (a === 'breathe-out') triggerBreatheOut();
+      else floatLabel(btn.dataset.label);
+    });
+  });
+
+  // ── OVERLAYS ─────────────────────────────────────────────
+  document.getElementById('btn-settings').addEventListener('click', () => settingsOverlay.classList.add('visible'));
+  document.getElementById('settings-close').addEventListener('click', () => settingsOverlay.classList.remove('visible'));
+  settingsOverlay.addEventListener('click', (e) => { if (e.target === settingsOverlay) settingsOverlay.classList.remove('visible'); });
+
+  document.getElementById('slider-cycle').addEventListener('input', function () {
+    state.breathCycleS = +this.value;
+    halfCycleMs = state.breathCycleS * 500;
+    document.getElementById('val-cycle').textContent = this.value + 's';
+    if (state.autoBreathe) startAutoBreath();
+  });
+
+  document.getElementById('btn-help').addEventListener('click', toggleHelp);
+  document.getElementById('help-close').addEventListener('click', toggleHelp);
+  helpOverlay.addEventListener('click', (e) => { if (e.target === helpOverlay) toggleHelp(); });
+  function toggleHelp() { helpOverlay.classList.toggle('visible'); }
+
+  // ── CAPTURED OVERLAY ─────────────────────────────────────
+  const capturedList = document.getElementById('captured-list');
+  function renderCaptured() {
+    capturedList.innerHTML = '';
+    if (capturedThoughtsList.length === 0) {
+      capturedList.innerHTML = '<div style="color:var(--text-dim);font-size:12px;font-family:\'Inter\',sans-serif;">No thoughts captured yet.</div>';
+    } else {
+      capturedThoughtsList.forEach(t => {
+        const div = document.createElement('div');
+        div.className = 'captured-item';
+        div.textContent = t;
+        capturedList.appendChild(div);
+      });
+    }
+  }
+
+  document.getElementById('btn-captured').addEventListener('click', () => {
+    renderCaptured();
+    capturedOverlay.classList.add('visible');
+  });
+
+  document.getElementById('captured-close').addEventListener('click', () => capturedOverlay.classList.remove('visible'));
+  capturedOverlay.addEventListener('click', (e) => { if (e.target === capturedOverlay) capturedOverlay.classList.remove('visible'); });
+
+  document.getElementById('captured-clear').addEventListener('click', () => {
+    capturedThoughtsList = [];
+    localStorage.removeItem('capturedThoughts');
+    renderCaptured();
+  });
+
+  // ── AMBIENT PARTICLES ────────────────────────────────────
+  function spawnParticle() {
+    const el = document.createElement('div');
+    el.style.cssText = `position:fixed;border-radius:50%;width:1.5px;height:1.5px;background:rgba(184,196,212,0.14);pointer-events:none;left:${Math.random()*100}vw;top:${55+Math.random()*40}vh;`;
+    document.body.appendChild(el);
+    const dur=6000+Math.random()*5000, ry=-(100+Math.random()*180), rx=(Math.random()-0.5)*60, s0=performance.now();
+    (function tick(now){
+      const t=Math.min((now-s0)/dur,1);
+      el.style.opacity=Math.max(0,t<0.12?(t/0.12)*0.14:(1-(t-0.12)/0.88)*0.14);
+      el.style.transform=`translate(${rx*t}px,${ry*t}px)`;
+      if(t<1) requestAnimationFrame(tick); else el.remove();
+    })(performance.now());
+  }
+  setInterval(spawnParticle, 2400);
+
+})();
+</script>
+</body>
+</html>
