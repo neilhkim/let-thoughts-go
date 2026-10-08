@@ -99,9 +99,9 @@
   #thought-input {
     width: 100%; background: transparent; border: none;
     border-bottom: 1px solid var(--text-ghost);
-    color: var(--text);
+    color: color-mix(in srgb, var(--text) 60%, var(--bg));
     font-family: 'Cormorant Garamond', serif;
-    font-size: 18px; font-weight: 300; font-style: italic;
+    font-size: 15px; font-weight: 300; font-style: italic;
     text-align: center; padding: 12px 0; outline: none;
     caret-color: var(--accent);
     transition: border-color 0.4s ease;
@@ -128,6 +128,48 @@
   }
   .strip-btn:hover { border-color: var(--text-dim); color: var(--text); }
   .strip-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+  /* ── ENERGY BAR ── */
+  #energy-bar {
+    position: relative; width: 100%; height: 3px;
+    background: var(--text-ghost); border-radius: 3px;
+  }
+  #energy-fill {
+    position: absolute; inset: 0; border-radius: 3px;
+    background: var(--text-dim);
+    transform-origin: left; transform: scaleX(0);
+    transition: background 0.6s ease, box-shadow 0.6s ease;
+  }
+  #energy-mark {
+    position: absolute; top: -3px; width: 1px; height: 9px;
+    background: var(--text-dim); opacity: 0.6;
+  }
+  body.flow #energy-fill {
+    background: linear-gradient(90deg, var(--accent), #9cbca0, var(--accent));
+    background-size: 200% 100%;
+    animation: shimmer 6s linear infinite;
+    box-shadow: 0 0 4px rgba(122,158,126,0.4);
+  }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+
+  /* Soft glow rising from the bottom while in flow */
+  #flow-glow {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 60% 30% at 50% 100%, rgba(122,158,126,0.06), transparent 70%);
+    opacity: 0; transition: opacity 1.2s ease;
+  }
+  body.flow #flow-glow { opacity: 1; }
+  body.flow #thought-input { border-bottom-color: rgba(122,158,126,0.45); }
+
+  /* ── ENERGY GRAPH (non-blocking overlay) ── */
+  #energy-graph {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+    width: min(640px, calc(100% - 32px)); height: 130px;
+    background: var(--surface); border: 1px solid var(--text-ghost);
+    border-radius: 10px; pointer-events: none; z-index: 15;
+    opacity: 0; transition: opacity 0.3s ease;
+  }
+  #energy-graph.visible { opacity: 0.92; }
 
   /* Utilities */
   .mobile-only { display: none; }
@@ -262,6 +304,7 @@
 <body>
 
 <div id="canvas" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;">
+  <div id="flow-glow"></div>
   <div id="breath-ball"></div>
   <div id="capture-flash"></div>
 
@@ -274,16 +317,20 @@
   </div>
 
   <div id="input-area">
+    <div id="energy-bar"><div id="energy-fill"></div><div id="energy-mark"></div></div>
     <div id="mode-hint">Enter · release &nbsp;&nbsp; Ctrl+Enter · capture</div>
     <input id="thought-input" type="text" placeholder="what's on your mind..." autocomplete="off" spellcheck="false">
     <div id="button-strip">
       <button class="strip-btn mobile-only" id="btn-mobile-capture">Capture</button>
       <button class="strip-btn" id="btn-breathball">Manual Breath</button>
       <button class="strip-btn" id="btn-hide">Hide Text</button>
+      <button class="strip-btn" id="btn-graph">Graph</button>
       <button class="strip-btn" id="btn-theme">Light</button>
     </div>
   </div>
 </div>
+
+<canvas id="energy-graph"></canvas>
 
 <div id="corner-btns">
   <button class="corner-btn" id="btn-captured">See Captured</button>
@@ -337,6 +384,7 @@
     <div class="help-row"><span class="help-key">↓ or scroll down</span><span class="help-desc">breathe out</span></div>
     <div class="help-row"><span class="help-key">I / O</span><span class="help-desc">breathe in / out</span></div>
     <div class="help-row"><span class="help-key">T / S / E</span><span class="help-desc">label noting</span></div>
+    <div class="help-row"><span class="help-key">G</span><span class="help-desc">toggle energy graph</span></div>
     <div class="overlay-controls">
       <div></div>
       <button class="overlay-close" id="help-close">close</button>
@@ -597,6 +645,7 @@
     if (e.key === 'i') { e.preventDefault(); triggerBreatheIn(); }
     if (e.key === 'o') { e.preventDefault(); triggerBreatheOut(); }
     if (e.key === '?') { e.preventDefault(); toggleHelp(); }
+    if (e.key === 'g') { e.preventDefault(); toggleGraph(); }
     if (e.key === 'ArrowUp')   { e.preventDefault(); triggerBreatheIn(); }
     if (e.key === 'ArrowDown') { e.preventDefault(); triggerBreatheOut(); }
   });
@@ -721,20 +770,115 @@
     renderCaptured();
   });
 
+  // ── ENERGY ───────────────────────────────────────────────
+  // Each keystroke adds PUMP; energy drains DRAIN per second.
+  // e.g. ~3 chars/s adds ~10.5/s, outpacing the 8/s drain.
+  const PUMP = 3.5, DRAIN = 8, FLOW_AT = 60;
+  const GRAPH_WINDOW_MS = 60000, SAMPLE_MS = 100;
+  let energy = 0;
+  let inFlow = false;
+  const samples = []; // { t, e }
+
+  const energyFill = document.getElementById('energy-fill');
+  const graph      = document.getElementById('energy-graph');
+  const btnGraph   = document.getElementById('btn-graph');
+  const gctx       = graph.getContext('2d');
+  document.getElementById('energy-mark').style.left = FLOW_AT + '%';
+
+  input.addEventListener('input', () => { energy = Math.min(100, energy + PUMP); });
+
+  function toggleGraph() {
+    const on = graph.classList.toggle('visible');
+    btnGraph.classList.toggle('active', on);
+  }
+  btnGraph.addEventListener('click', toggleGraph);
+
+  function drawGraph(now) {
+    const dpr = window.devicePixelRatio || 1;
+    const W = graph.clientWidth, H = graph.clientHeight;
+    if (graph.width !== W * dpr || graph.height !== H * dpr) {
+      graph.width = W * dpr; graph.height = H * dpr;
+    }
+    gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    gctx.clearRect(0, 0, W, H);
+
+    const css = getComputedStyle(document.documentElement);
+    const accent = css.getPropertyValue('--accent').trim();
+    const dim    = css.getPropertyValue('--text-dim').trim();
+    const PAD = 14;
+    const yOf = e => H - PAD - (e / 100) * (H - 2 * PAD);
+    const xOf = t => W - ((now - t) / GRAPH_WINDOW_MS) * W;
+    const flowY = yOf(FLOW_AT);
+
+    // Threshold line
+    gctx.setLineDash([3, 4]);
+    gctx.strokeStyle = dim; gctx.globalAlpha = 0.5; gctx.lineWidth = 1;
+    gctx.beginPath(); gctx.moveTo(0, flowY); gctx.lineTo(W, flowY); gctx.stroke();
+    gctx.setLineDash([]); gctx.globalAlpha = 1;
+
+    if (samples.length > 1) {
+      // Hard color switch at the threshold: accent above, dim below
+      const grad = gctx.createLinearGradient(0, 0, 0, H);
+      const f = flowY / H;
+      grad.addColorStop(0, accent); grad.addColorStop(f, accent);
+      grad.addColorStop(f, dim);    grad.addColorStop(1, dim);
+
+      gctx.beginPath();
+      samples.forEach((s, i) => i ? gctx.lineTo(xOf(s.t), yOf(s.e)) : gctx.moveTo(xOf(s.t), yOf(s.e)));
+      gctx.strokeStyle = grad; gctx.lineWidth = 1.5; gctx.stroke();
+
+      gctx.lineTo(W, H - PAD); gctx.lineTo(xOf(samples[0].t), H - PAD); gctx.closePath();
+      gctx.fillStyle = grad; gctx.globalAlpha = 0.12; gctx.fill(); gctx.globalAlpha = 1;
+    }
+
+    gctx.font = '10px Inter, sans-serif';
+    gctx.fillStyle = inFlow ? accent : dim;
+    gctx.fillText(inFlow ? 'FLOW' : 'ENERGY', 12, 18);
+    gctx.textAlign = 'right';
+    gctx.fillText(Math.round(energy), W - 12, 18);
+    gctx.textAlign = 'left';
+  }
+
+  let lastFrame = performance.now(), lastSample = 0;
+  (function energyTick(now) {
+    const dt = Math.min(now - lastFrame, 1000) / 1000;
+    lastFrame = now;
+    energy = Math.max(0, energy - DRAIN * dt);
+    energyFill.style.transform = `scaleX(${energy / 100})`;
+
+    if ((energy >= FLOW_AT) !== inFlow) {
+      inFlow = !inFlow;
+      document.body.classList.toggle('flow', inFlow);
+    }
+
+    if (now - lastSample >= SAMPLE_MS) {
+      lastSample = now;
+      samples.push({ t: now, e: energy });
+      while (samples.length && now - samples[0].t > GRAPH_WINDOW_MS) samples.shift();
+    }
+    if (graph.classList.contains('visible')) drawGraph(now);
+    requestAnimationFrame(energyTick);
+  })(performance.now());
+
   // ── AMBIENT PARTICLES ────────────────────────────────────
-  function spawnParticle() {
+  // Flow particles are faint green and slightly larger.
+  function spawnParticle(flow) {
     const el = document.createElement('div');
-    el.style.cssText = `position:fixed;border-radius:50%;width:1.5px;height:1.5px;background:rgba(184,196,212,0.14);pointer-events:none;left:${Math.random()*100}vw;top:${55+Math.random()*40}vh;`;
+    const size = flow ? 2 : 1.5;
+    const peak = flow ? 0.25 : 0.14;
+    const color = flow ? '122,158,126' : '184,196,212';
+    el.style.cssText = `position:fixed;border-radius:50%;width:${size}px;height:${size}px;background:rgb(${color});pointer-events:none;left:${Math.random()*100}vw;top:${55+Math.random()*40}vh;`;
     document.body.appendChild(el);
     const dur=6000+Math.random()*5000, ry=-(100+Math.random()*180), rx=(Math.random()-0.5)*60, s0=performance.now();
     (function tick(now){
       const t=Math.min((now-s0)/dur,1);
-      el.style.opacity=Math.max(0,t<0.12?(t/0.12)*0.14:(1-(t-0.12)/0.88)*0.14);
+      el.style.opacity=Math.max(0,t<0.12?(t/0.12)*peak:(1-(t-0.12)/0.88)*peak);
       el.style.transform=`translate(${rx*t}px,${ry*t}px)`;
       if(t<1) requestAnimationFrame(tick); else el.remove();
     })(performance.now());
   }
-  setInterval(spawnParticle, 2400);
+  setInterval(() => spawnParticle(false), 2400);
+  setInterval(() => { if (inFlow) spawnParticle(true); }, 900);
 
 })();
 </script>
