@@ -573,7 +573,7 @@
     el.className = 'floating-thought';
     el.textContent = text;
     el.style.color    = isCapture ? 'var(--accent)' : 'var(--text)';
-    el.style.fontSize = (state.floatSize + Math.random() * 7) + 'px';
+    el.style.fontSize = state.floatSize + 'px';
     const offX = (Math.random() - 0.5) * window.innerWidth * 0.3;
     const offY = (Math.random() - 0.5) * window.innerHeight * 0.2;
     el.style.left = `calc(50% + ${offX}px)`;
@@ -917,13 +917,14 @@
   })(performance.now());
 
   // ── AMBIENT PARTICLES ────────────────────────────────────
-  // Flow particles are faint green and slightly larger.
+  // Flow particles are green, glowing, and larger (sparkle).
   function spawnParticle(flow) {
     const el = document.createElement('div');
-    const size = flow ? 2 : 1.5;
-    const peak = flow ? 0.25 * state.flowFx : 0.14;
+    const size = flow ? 2 + Math.random() * 2 : 1.5;
+    const peak = flow ? Math.min(1, 0.5 * state.flowFx) : 0.14;
     const color = flow ? '122,158,126' : '184,196,212';
-    el.style.cssText = `position:fixed;border-radius:50%;width:${size}px;height:${size}px;background:rgb(${color});pointer-events:none;left:${Math.random()*100}vw;top:${55+Math.random()*40}vh;`;
+    const glow = flow ? `box-shadow:0 0 6px rgb(${color});` : '';
+    el.style.cssText = `position:fixed;border-radius:50%;width:${size}px;height:${size}px;background:rgb(${color});${glow}pointer-events:none;left:${Math.random()*100}vw;top:${55+Math.random()*40}vh;`;
     document.body.appendChild(el);
     const dur=6000+Math.random()*5000, ry=-(100+Math.random()*180), rx=(Math.random()-0.5)*60, s0=performance.now();
     (function tick(now){
@@ -934,8 +935,8 @@
     })(performance.now());
   }
   setInterval(() => spawnParticle(false), 2400);
-  // Averages one flow particle per 900ms at default intensity, none at 0
-  setInterval(() => { if (inFlow && Math.random() < state.flowFx / 2) spawnParticle(true); }, 450);
+  // Averages one flow particle per 250ms at default intensity, none at 0
+  setInterval(() => { if (inFlow && Math.random() < state.flowFx / 2) spawnParticle(true); }, 125);
 
 })();
 </script>
